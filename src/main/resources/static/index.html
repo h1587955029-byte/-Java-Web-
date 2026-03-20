@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f6fa;
+            --text-color: #2c3e50;
+            --border-color: #e1e8ed;
+            --hover-color: #357abd;
+            --error-color: #e74c3c;
+            --success-color: #2ecc71;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .chat-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            height: calc(100vh - 40px);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            min-width: 300px;
+            background: var(--secondary-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            padding: 20px;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-tabs {
+            display: flex;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: none;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .contact-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .contact-item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover {
+            background: var(--secondary-color);
+        }
+
+        .contact-item.active {
+            background: var(--secondary-color);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .message-list {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: var(--secondary-color);
+        }
+
+        .message-item {
+            margin-bottom: 15px;
+            max-width: 70%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-sent {
+            margin-left: auto;
+        }
+
+        .message-received {
+            margin-right: auto;
+        }
+
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message-sent .message-content {
+            background: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-received .message-content {
+            background: white;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-input-container {
+            padding: 20px;
+            background: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(74,144,226,0.2);
+        }
+
+        .send-button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover {
+            background: var(--hover-color);
+        }
+
+        .send-button:disabled {
+            background: var(--border-color);
+            cursor: not-allowed;
+        }
+
+        .upload-button {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .upload-button:hover {
+            background: var(--secondary-color);
+        }
+
+        .dialog-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .dialog {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(74,144,226,0.2);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .auth-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-header h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .auth-button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .auth-button:hover {
+            background: var(--hover-color);
+        }
+
+        .no-chat-selected {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                margin: 0;
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                position: absolute;
+                left: -100%;
+                transition: all 0.3s ease;
+                z-index: 100;
+            }
+
+            .sidebar.active {
+                left: 0;
+            }
+
+            .chat-area {
+                width: 100%;
+            }
+
+            .message-item {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录/注册界面 -->
+        <div v-if="!isLoggedIn" class="auth-container">
+            <div class="auth-header">
+                <h1>聊天系统</h1>
+            </div>
+            
+            <div class="auth-tabs">
+                <button :class="['tab-btn', {active: authMode === 'login'}]" 
+                        @click="authMode = 'login'">登录</button>
+                <button :class="['tab-btn', {active: authMode === 'register'}]" 
+                        @click="authMode = 'register'">注册</button>
+            </div>
+
+            <!-- 登录表单 -->
+            <form v-if="authMode === 'login'" 
+                  class="auth-form" 
+                  @submit.prevent="login">
+                <div class="form-group">
+                    <input type="text" 
+                           v-model="loginForm.username" 
+                               placeholder="用户名" 
+                           required>
+                </div>
+                <div class="form-group">
+                    <input type="password" 
+                           v-model="loginForm.password" 
+                               placeholder="密码"
+                           required>
+                </div>
+                <div class="error-message" v-if="authError">{{ authError }}</div>
+                <button type="submit" class="auth-button">登录</button>
+            </form>
+
+            <!-- 注册表单 -->
+            <form v-else 
+                  class="auth-form" 
+                  @submit.prevent="register">
+                <div class="form-group">
+                    <input type="text" 
+                           v-model="registerForm.username" 
+                               placeholder="用户名" 
+                           required>
+                </div>
+                <div class="form-group">
+                    <input type="password" 
+                           v-model="registerForm.password" 
+                           placeholder="密码"
+                           required>
+                </div>
+                <div class="form-group">
+                    <input type="text" 
+                           v-model="registerForm.nickname" 
+                               placeholder="昵称" 
+                           required>
+                </div>
+                <div class="error-message" v-if="authError">{{ authError }}</div>
+                <button type="submit" class="auth-button">注册</button>
+            </form>
+        </div>
+
+        <!-- 聊天界面 -->
+        <div v-else class="chat-container">
+            <!-- 左侧联系人列表 -->
+            <div class="sidebar">
+                <!-- 添加用户信息和操作按钮 -->
+                <div class="user-info">
+                    <div class="avatar">{{ currentUser.nickname || currentUser.username }}</div>
+                    <div class="actions">
+                        <button @click="openDialog('addFriend')" class="action-btn">添加好友</button>
+                        <button @click="openDialog('createGroup')" class="action-btn">创建群聊</button>
+                        <button @click="logout" class="action-btn">退出登录</button>
+                    </div>
+                </div>
+
+                <div class="nav-tabs">
+                    <button :class="['tab-btn', {active: activeTab === 'friends'}]" 
+                            @click="activeTab = 'friends'">好友</button>
+                    <button :class="['tab-btn', {active: activeTab === 'groups'}]" 
+                            @click="activeTab = 'groups'">群聊</button>
+                </div>
+                
+                <!-- 好友列表 -->
+                <div v-if="activeTab === 'friends'" class="contact-list">
+                    <div v-if="friends.length === 0" class="no-friends">
+                        暂无好友，点击"添加好友"按钮添加
+                    </div>
+                    <div v-else v-for="friend in friends" 
+                             :key="friend.id"
+                         class="contact-item"
+                         :class="{active: selectedUser && selectedUser.id === friend.id}"
+                         @click="selectUser(friend)">
+                        <div class="contact-info">
+                            <div class="name">{{ friend.nickname || friend.username }}</div>
+                        </div>
+                        <button class="remove-btn" 
+                                    @click.stop="removeFriend(friend)">删除</button>
+                    </div>
+                </div>
+
+                <!-- 群聊列表 -->
+                <div v-if="activeTab === 'groups'" class="contact-list">
+                    <div v-for="group in groups" 
+                         :key="group.id" 
+                         class="contact-item"
+                         :class="{active: selectedUser && selectedUser.id === group.id}"
+                         @click="selectGroup(group)">
+                        <div class="contact-info">
+                            <div class="name">{{ group.name }}</div>
+                        </div>
+                        <button class="manage-btn" 
+                                @click.stop="openDialog('groupMembers', {groupId: group.id})">
+                            管理
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧聊天区域 -->
+            <div class="chat-area" v-if="selectedUser">
+                <div class="chat-header">
+                    <h3>{{ selectedUser.name || selectedUser.nickname || selectedUser.username }}</h3>
+                </div>
+                
+                <div class="message-list" ref="messageList">
+                    <!-- 添加加载更多按钮 -->
+                    <div v-if="hasMoreMessages" 
+                         class="load-more" 
+                         @click="loadMoreHistory">
+                        加载更多消息
+                    </div>
+                    
+                    <div v-for="message in messages" 
+                         :key="message.id" 
+                         class="message-item"
+                         :class="message.senderId === currentUser.id ? 'message-sent' : 'message-received'">
+                        <div class="message-content" v-html="renderMessage(message)"></div>
+                    </div>
+                </div>
+                
+                <div class="message-input-container">
+                    <div class="message-actions">
+                        <input type="file" 
+                            ref="imageInput" 
+                            accept="image/*" 
+                            style="display: none" 
+                            @change="handleImageUpload">
+                        <button class="upload-button" @click="$refs.imageInput.click()">
+                            <i class="fas fa-image"></i>
+                        </button>
+                    </div>
+                    <input type="text" 
+                        v-model="messageInput" 
+                        @keydown="handleKeyPress"
+                        placeholder="输入消息..." 
+                        class="message-input">
+                    <button @click="sendMessage()" 
+                        class="send-button" 
+                        :disabled="!messageInput.trim()">发送</button>
+                </div>
+            </div>
+            <div class="no-chat-selected" v-else>
+                请选择一个聊天对象
+            </div>
+
+            <!-- 添加好友对话框 -->
+            <div v-if="dialogs.addFriend.visible" class="dialog-overlay">
+                <div class="dialog">
+                    <h3>添加好友</h3>
+                        <div class="search-box">
+                        <input type="text" 
+                               v-model="searchText" 
+                               placeholder="搜索用户...">
+                        </div>
+                    <div class="user-list">
+                        <div v-if="filteredUsers.length === 0" class="no-users">
+                            没有找到可添加的用户
+                        </div>
+                        <div v-else v-for="user in filteredUsers" 
+                                 :key="user.id"
+                             class="user-item"
+                             @click="addFriend(user)">
+                            {{ user.nickname || user.username }}
+                            </div>
+                        </div>
+                    <div class="dialog-actions">
+                        <button @click="closeDialog('addFriend')">关闭</button>
+                            </div>
+                        </div>
+            </div>
+            
+            <!-- 创建群聊对话框 -->
+            <div v-if="dialogs.createGroup.visible" class="dialog-overlay">
+                <div class="dialog">
+                    <h3>创建群聊</h3>
+                    <div class="form-group">
+                        <input type="text" 
+                               v-model="dialogs.createGroup.data.name" 
+                               placeholder="群聊名称">
+                    </div>
+                    <div class="user-list">
+                            <div v-for="friend in friends"
+                                 :key="friend.id"
+                             :class="['user-item', {selected: selectedGroupMembers.includes(friend.id)}]"
+                             @click="toggleGroupMember(friend.id)">
+                            {{ friend.nickname || friend.username }}
+                            </div>
+                        </div>
+                    <div class="dialog-actions">
+                        <button @click="createGroup">创建</button>
+                        <button @click="closeDialog('createGroup')">取消</button>
+            </div>
+    </div>
+                </div>
+                </div>
+                </div>
+
+    <!-- Vue 应用代码 -->
+    <script>
+        const { createApp } = Vue;
+
+        // 添加支持的文件格式常量
+        const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        const SUPPORTED_FILE_TYPES = [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'text/plain',
+            'application/zip',
+            'application/x-rar-compressed',
+            'application/x-7z-compressed',
+            'audio/mpeg',
+            'audio/wav',
+            'audio/mp3',
+            'video/mp4',
+            'video/mpeg',
+            'video/quicktime'
+        ];
+
+        // 定义对话框组件
+        const DialogComponent = {
+            template: '#dialog-template',
+            props: {
+                title: String
+            }
+        };
+
+        // 创建 Vue 应用
+        const app = createApp({
+            components: {
+                'dialog-component': DialogComponent
+            },
+            data() {
+                return {
+                    ws: null,
+                    isLoggedIn: false,
+                    currentUser: null,
+                    showAuth: true,
+                    authError: '',
+                    authMode: 'login',
+                    loginForm: {
+                        username: '',
+                        password: ''
+                    },
+                    registerForm: {
+                        username: '',
+                        password: '',
+                        nickname: ''
+                    },
+                    messageInput: '',
+                    messages: [],
+                    users: [],
+                    friends: [],
+                    groups: [],
+                    selectedUser: null,
+                    isGroupChat: false,
+                    currentChatId: null,
+                    typingUsers: new Set(),
+                    fileUploadProgress: 0,
+                    currentGroupMembers: [],
+                    activeTab: 'friends',
+                    dialogs: {
+                        createGroup: {
+                            visible: false,
+                            data: {
+                                name: '',
+                                members: []
+                            }
+                        },
+                        addFriend: {
+                            visible: false,
+                            data: {
+                                searchText: ''
+                            }
+                        },
+                        groupMembers: {
+                            visible: false,
+                            data: {
+                                groupId: null
+                            }
+                        },
+                        manageGroup: {
+                            visible: false,
+                            data: {
+                                members: []
+                            }
+                        }
+                    },
+                    hasMoreMessages: true,
+                    currentPage: 1,
+                    pageSize: 20,
+                    lastTypingTime: 0,
+                    selectedGroupMembers: [],
+                    searchText: '',
+                    loading: false,
+                    error: null,
+                    messageCache: new Map(),
+                    groupMessageCache: new Map(),
+                    isCreatingGroup: false
+                }
+            },
+            
+            computed: {
+                canCreateGroup() {
+                    return this.dialogs.createGroup.data.name.trim() &&
+                           this.dialogs.createGroup.data.members.length > 0;
+                },
+                filteredUsers() {
+                    console.log('Filtering users...');
+                    console.log('All users:', this.users);
+                    console.log('Current user:', this.currentUser);
+                    console.log('Friends:', this.friends);
+                    console.log('Search text:', this.searchText);
+                    
+                    // 首先过滤掉当前用户和已经是好友的用户
+                    let filtered = this.users.filter(user => 
+                        user.id !== this.currentUser.id && 
+                        !this.friends.some(friend => friend.id === user.id)
+                    );
+                    
+                    // 如果有搜索文本，再按搜索条件过滤
+                    if (this.searchText) {
+                        const search = this.searchText.toLowerCase();
+                        filtered = filtered.filter(user => 
+                            user.username.toLowerCase().includes(search) ||
+                            (user.nickname && user.nickname.toLowerCase().includes(search))
+                        );
+                    }
+                    
+                    console.log('Filtered users:', filtered);
+                    return filtered;
+                }
+            },
+            
+            methods: {
+                async loadInitialData() {
+                    this.loading = true;
+                    try {
+                        // 先加载好友列表
+                        await this.loadFriends();
+                        // 再加载其他用户列表
+                        await this.loadUsers();
+                        // 最后加载群组
+                        await this.loadGroups();
+                    } catch (error) {
+                        console.error('加载初始数据失败:', error);
+                        this.error = '加载数据失败，请刷新页面重试';
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async login() {
+                    try {
+                        const response = await fetch('/api/auth/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                username: this.loginForm.username,
+                                password: this.loginForm.password
+                            })
+                        });
+
+                        const result = await response.json();
+                        console.log('Login response:', result); // 添加调试日志
+                        
+                        if (!response.ok) {
+                            throw new Error(result.message || '登录失败');
+                        }
+
+                        // 保存用户信息
+                        this.currentUser = result.data;
+                        localStorage.setItem('currentUser', JSON.stringify(this.currentUser));
+                        
+                        // 更新登录状态
+                        this.isLoggedIn = true;
+                        this.authError = '';
+                        
+                        // 初始化WebSocket连接
+                        this.connectWebSocket();
+                        
+                        // 加载初始数据
+                        await Promise.all([
+                            this.loadUsers(),
+                            this.loadFriends(),
+                            this.loadGroups()
+                        ]);
+
+                    } catch (error) {
+                        console.error('登录失败:', error);
+                        this.authError = error.message || '登录失败，请重试';
+                    }
+                },
+
+                async register() {
+                    try {
+                        const response = await fetch('/api/auth/register', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(this.registerForm)
+                        });
+
+                        const result = await response.json();
+                        
+                        if (!response.ok || !result.success) {
+                            throw new Error(result.message || '注册失败');
+                        }
+
+                        // 注册成功后自动登录
+                        this.loginForm.username = this.registerForm.username;
+                        this.loginForm.password = this.registerForm.password;
+                        await this.login();
+
+                    } catch (error) {
+                        console.error('注册失败:', error);
+                        this.authError = error.message;
+                    }
+                },
+
+                async handleFileUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const formData = new FormData();
+                    formData.append('file', file);
+
+                    try {
+                        this.fileUploadProgress = 0;
+                        
+                        const xhr = new XMLHttpRequest();
+                        const uploadPromise = new Promise((resolve, reject) => {
+                            xhr.upload.onprogress = (e) => {
+                                if (e.lengthComputable) {
+                                    this.fileUploadProgress = (e.loaded / e.total) * 100;
+                                }
+                            };
+                            
+                            xhr.onload = () => {
+                                if (xhr.status === 200) {
+                                    resolve(xhr.response);
+                                } else {
+                                    reject(new Error('上传失败'));
+                                }
+                            };
+                            
+                            xhr.onerror = () => reject(new Error('上传失败'));
+                        });
+
+                        xhr.open('POST', '/api/upload');
+                        xhr.send(formData);
+
+                        const fileUrl = await uploadPromise;
+                        
+                        const message = {
+                            type: this.isGroupChat ? 'GROUP_CHAT' : 'CHAT',
+                            senderId: this.currentUser.id,
+                            content: fileUrl,
+                            contentType: SUPPORTED_IMAGE_TYPES.includes(file.type) ? 1 : 2,
+                            toUserId: this.isGroupChat ? undefined : this.selectedUser.id,
+                            groupId: this.isGroupChat ? this.selectedUser.id : undefined
+                        };
+                        
+                        this.ws.send(JSON.stringify(message));
+
+                    } catch (error) {
+                        console.error('文件上传失败:', error);
+                        alert('文件上传失败: ' + error.message);
+                    } finally {
+                        this.fileUploadProgress = 0;
+                        event.target.value = '';
+                    }
+                },
+
+                async createGroup() {
+                    try {
+                        if (!this.dialogs.createGroup.data.name || this.selectedGroupMembers.length === 0) {
+                            alert('请输入群聊名称并选择至少一个成员');
+                            return;
+                        }
+
+                        // 添加创建中状态防止重复提交
+                        if (this.isCreatingGroup) {
+                            return;
+                        }
+                        this.isCreatingGroup = true;
+
+                        const response = await fetch('/api/groups', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                name: this.dialogs.createGroup.data.name,
+                                creatorId: this.currentUser.id,
+                                memberIds: this.selectedGroupMembers
+                            })
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('创建群聊失败');
+                        }
+
+                        const result = await response.json();
+                        if (!result.success) {
+                            throw new Error(result.message || '创建群聊失败');
+                        }
+
+                        // 添加新群组到列表
+                        this.groups.push(result.data);
+                        
+                        // 清空表单并关闭对话框
+                        this.dialogs.createGroup.data.name = '';
+                        this.selectedGroupMembers = [];
+                        this.closeDialog('createGroup');
+                        
+                        alert('群聊创建成功');
+                    } catch (error) {
+                        console.error('创建群聊失败:', error);
+                        alert('创建群聊失败: ' + error.message);
+                    } finally {
+                        // 重置创建中状态
+                        this.isCreatingGroup = false;
+                    }
+                },
+
+                async loadFriends() {
+                    try {
+                        console.log('Loading friends...');
+                        const response = await fetch(`/api/users/${this.currentUser.id}/friends`);
+                        
+                        const result = await response.json();
+                        console.log('Load friends response:', result);
+                        
+                        if (!result.success) {
+                            throw new Error(result.message || '加载好友列表失败');
+                        }
+                        
+                        this.friends = result.data;
+                        console.log('Updated friends list:', this.friends);
+                    } catch (error) {
+                        console.error('加载好友列表失败:', error);
+                        throw error;
+                    }
+                },
+
+                async loadUsers() {
+                    try {
+                        console.log('Loading users...');
+                        const response = await fetch('/api/users');
+                        
+                        const result = await response.json();
+                        console.log('Load users response:', result);
+                        
+                        if (!result.success) {
+                            throw new Error(result.message || '加载用户列表失败');
+                        }
+                        
+                        this.users = result.data;
+                        console.log('Updated users list:', this.users);
+                    } catch (error) {
+                        console.error('加载用户列表失败:', error);
+                        throw error;
+                    }
+                },
+
+                async addFriend(user) {
+                    try {
+                        console.log('Adding friend:', user);
+                        
+                        const response = await fetch(`/api/users/${this.currentUser.id}/friends/${user.id}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+
+                        const result = await response.json();
+                        console.log('Add friend response:', result);
+                        
+                        if (!result.success) {
+                            throw new Error(result.message || '添加好友失败');
+                        }
+
+                        this.friends = result.data;
+                        await this.loadUsers();
+                        
+                        this.closeDialog('addFriend');
+                        alert('添加好友成功');
+                    } catch (error) {
+                        console.error('添加好友失败:', error);
+                        alert(error.message);
+                    }
+                },
+
+                async removeFriend(friend) {
+                    if (!confirm(`确定要删除好友 ${friend.nickname || friend.username} 吗？`)) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/api/users/${this.currentUser.id}/friends/${friend.id}`, {
+                            method: 'DELETE'
+                        });
+
+                        if (!response.ok) {
+                            const error = await response.json();
+                            throw new Error(error.message || '删除好友失败');
+                        }
+
+                        this.friends = this.friends.filter(f => f.id !== friend.id);
+                        if (this.selectedUser?.id === friend.id) {
+                            this.selectedUser = null;
+                            this.messages = [];
+                        }
+                        alert('删除好友成功');
+                    } catch (error) {
+                        console.error('删除好友失败:', error);
+                        alert(error.message);
+                    }
+                },
+
+                async selectUser(user) {
+                    try {
+                        this.selectedUser = user;
+                        this.isGroupChat = false;
+                        
+                        // 生成对话ID
+                        const chatId = this.getChatId(this.currentUser.id, user.id);
+                        
+                        // 尝试从缓存恢复消息
+                        if (this.messageCache.has(chatId)) {
+                            this.messages = this.messageCache.get(chatId);
+                        } else {
+                            this.messages = [];
+                            // 加载历史消息
+                            await this.loadChatHistory();
+                        }
+                        
+                        this.$nextTick(() => {
+                            this.scrollToBottom();
+                        });
+                    } catch (error) {
+                        console.error('选择用户失败:', error);
+                    }
+                },
+
+                async loadChatHistory() {
+                    try {
+                        const response = await fetch(`/api/messages/history?userId1=${this.currentUser.id}&userId2=${this.selectedUser.id}&page=${this.currentPage - 1}&size=${this.pageSize}`);
+                        
+                        if (!response.ok) {
+                            throw new Error('加载聊天历史失败');
+                        }
+                        
+                        const result = await response.json();
+                        if (!result.success) {
+                            throw new Error(result.message || '加载聊天历史失败');
+                        }
+
+                        const messages = result.data.content;
+                        
+                        // 更新消息列表和缓存
+                        if (this.currentPage === 1) {
+                            this.messages = messages;
+                            // 保存到缓存
+                            const chatId = this.getChatId(this.currentUser.id, this.selectedUser.id);
+                            this.messageCache.set(chatId, [...messages]);
+                        } else {
+                            // 在列表末尾添加历史消息
+                            this.messages = [...this.messages, ...messages];
+                            // 更新缓存
+                            const chatId = this.getChatId(this.currentUser.id, this.selectedUser.id);
+                            this.messageCache.set(chatId, [...(this.messageCache.get(chatId) || []), ...messages]);
+                        }
+
+                        this.scrollToBottom();
+                    } catch (error) {
+                        console.error('加载聊天历史失败:', error);
+                        throw error;
+                    }
+                },
+
+                async loadMoreHistory() {
+                    this.currentPage++;
+                    await this.loadChatHistory();
+                },
+
+                formatTime(timestamp) {
+                    const date = new Date(timestamp);
+                    const now = new Date();
+                    const diff = now - date;
+                    
+                    // 如果是今天的消息，只显示时间
+                    if (date.toDateString() === now.toDateString()) {
+                        return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                    }
+                    
+                    // 如果是昨天的消息
+                    const yesterday = new Date(now);
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    if (date.toDateString() === yesterday.toDateString()) {
+                        return `昨天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+                    }
+                    
+                    // 其他日期显示完整日期和时间
+                    return date.toLocaleString('zh-CN', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+
+                getUserName(userId) {
+                    if (userId === this.currentUser.id) {
+                        return '我';
+                    }
+                    const user = this.users.find(u => u.id === userId) || 
+                                this.friends.find(f => f.id === userId);
+                    return user ? (user.nickname || user.username) : '未知用户';
+                },
+
+                async openDialog(dialogName, data = {}) {
+                    console.log('Opening dialog:', dialogName);
+                    this.dialogs[dialogName].visible = true;
+                    this.dialogs[dialogName].data = { ...this.dialogs[dialogName].data, ...data };
+                    
+                    // 如果是群组成员对话框，加载群组成员
+                    if (dialogName === 'groupMembers') {
+                        try {
+                            const response = await fetch(`/api/groups/${data.groupId}/members`);
+                            if (!response.ok) {
+                                throw new Error('获取群成员失败');
+                            }
+                            const result = await response.json();
+                            if (!result.success) {
+                                throw new Error(result.message || '获取群成员失败');
+                            }
+                            this.dialogs.groupMembers.data.members = result.data;
+                        } catch (error) {
+                            console.error('获取群成员失败:', error);
+                            alert('获取群成员失败');
+                            this.closeDialog(dialogName);
+                        }
+                    }
+                    
+                    // 如果是添加好友对话框，重新加载用户列表
+                    if (dialogName === 'addFriend') {
+                        this.loadUsers();
+                    }
+                },
+
+                closeDialog(dialogName) {
+                    if (this.dialogs[dialogName]) {
+                        this.dialogs[dialogName].visible = false;
+                        this.dialogs[dialogName].data = {};
+                        // 清除相关状态
+                        if (dialogName === 'createGroup') {
+                            this.selectedGroupMembers = [];
+                        }
+                    }
+                },
+
+                async logout() {
+                    try {
+                        await fetch('/api/auth/logout', { method: 'POST' });
+                    this.currentUser = null;
+                        this.isLoggedIn = false;
+                    localStorage.removeItem('currentUser');
+                        if (this.ws) {
+                            this.ws.close();
+                            this.ws = null;
+                        }
+                    } catch (error) {
+                        console.error('登出失败:', error);
+                    }
+                },
+
+                toggleGroupMember(userId) {
+                    const index = this.selectedGroupMembers.indexOf(userId);
+                    if (index === -1) {
+                        this.selectedGroupMembers.push(userId);
+                    } else {
+                        this.selectedGroupMembers.splice(index, 1);
+                    }
+                },
+
+                connectWebSocket() {
+                    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                    const wsUrl = `${wsProtocol}//${window.location.host}/chat`;
+                    
+                    this.ws = new WebSocket(wsUrl);
+                    
+                    this.ws.onopen = () => {
+                        console.log('WebSocket连接已建立');
+                        // 发送认证消息
+                        if (this.currentUser) {
+                            this.ws.send(JSON.stringify({
+                                type: 'AUTH',
+                                userId: this.currentUser.id
+                            }));
+                        }
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        try {
+                            const message = JSON.parse(event.data);
+                            this.handleMessage(message);
+                        } catch (error) {
+                            console.error('处理消息失败:', error);
+                        }
+                    };
+                    
+                    this.ws.onclose = () => {
+                        console.log('WebSocket连接已关闭');
+                        setTimeout(() => this.connectWebSocket(), 3000);
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket错误:', error);
+                    };
+                },
+
+                handleMessage(message) {
+                    console.log('收到消息:', message);
+                    
+                    // 标准化消息格式
+                    const standardMessage = {
+                        id: message.id,
+                        type: message.type,
+                        content: message.content || '',
+                        contentType: message.contentType || 0,
+                        senderId: message.senderId,
+                        receiverId: message.receiverId,
+                        createdAt: message.createdAt || new Date().toISOString()
+                    };
+                    
+                    // 处理群聊消息
+                    if (standardMessage.type === 'GROUP_CHAT') {
+                        if (this.selectedUser && this.isGroupChat && 
+                            standardMessage.receiverId === this.selectedUser.id) {
+                            // 避免重复添加消息
+                            if (!this.messages.some(m => m.id === standardMessage.id)) {
+                                this.messages.push(standardMessage);
+                                this.saveToGroupChatCache(standardMessage);
+                                this.scrollToBottom();
+                            }
+                        }
+                        return;
+                    }
+                    
+                    // 处理私聊消息
+                    if (standardMessage.type === 'CHAT') {
+                        if (this.selectedUser && !this.isGroupChat && 
+                            ((standardMessage.senderId === this.selectedUser.id && standardMessage.receiverId === this.currentUser.id) ||
+                             (standardMessage.receiverId === this.selectedUser.id && standardMessage.senderId === this.currentUser.id))) {
+                            // 避免重复添加消息
+                            if (!this.messages.some(m => m.id === standardMessage.id)) {
+                                this.messages.push(standardMessage);
+                                this.saveToChatCache(standardMessage);
+                                this.scrollToBottom();
+                            }
+                        }
+                    }
+                },
+
+                async selectGroup(group) {
+                    try {
+                        this.selectedUser = group;
+                        this.isGroupChat = true;
+                        
+                        // 尝试从群聊缓存恢复消息
+                        if (this.groupMessageCache.has(group.id)) {
+                            this.messages = this.groupMessageCache.get(group.id);
+                        } else {
+                            this.messages = [];
+                            this.currentPage = 1;
+                            await this.loadGroupChatHistory(group.id);
+                        }
+                        
+                        this.$nextTick(() => {
+                            this.scrollToBottom();
+                        });
+                    } catch (error) {
+                        console.error('选择群组失败:', error);
+                        alert('加载群聊历史失败，请重试');
+                    }
+                },
+
+                async loadGroupChatHistory(groupId) {
+                    try {
+                        const response = await fetch(`/api/messages/group/${groupId}?page=${this.currentPage - 1}&size=${this.pageSize}`);
+                        
+                        if (!response.ok) {
+                            throw new Error('加载群聊历史失败');
+                        }
+                        
+                        const result = await response.json();
+                        
+                        if (!result.success) {
+                            throw new Error(result.message || '加载群聊历史失败');
+                        }
+
+                        const messages = result.data.content;
+                        
+                        // 更新消息列表和缓存
+                        if (this.currentPage === 1) {
+                            this.messages = messages;
+                            this.groupMessageCache.set(groupId, [...messages]);
+                        } else {
+                            this.messages = [...this.messages, ...messages];
+                            this.groupMessageCache.set(groupId, 
+                                [...(this.groupMessageCache.get(groupId) || []), ...messages]);
+                        }
+                        
+                    } catch (error) {
+                        console.error('加载群聊历史失败:', error);
+                        throw error;
+                    }
+                },
+
+                async loadGroups() {
+                    try {
+                        const response = await fetch('/api/groups');
+                        if (!response.ok) {
+                            const error = await response.json();
+                            throw new Error(error.message || '加载群组列表失败');
+                        }
+                        
+                        const result = await response.json();
+                        
+                        if (!result.success) {
+                            throw new Error(result.message || '加载群组列表失败');
+                        }
+                        
+                        // 确保设置为数组
+                        this.groups = Array.isArray(result.data) ? result.data : [];
+                        
+                    } catch (error) {
+                        console.error('加载群组列表失败:', error);
+                        this.groups = [];
+                    }
+                },
+
+                scrollToBottom() {
+                    const messageList = this.$refs.messageList;
+                    if (messageList) {
+                        messageList.scrollTop = messageList.scrollHeight;
+                    }
+                },
+
+                async handleImageUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    
+                    try {
+                        const formData = new FormData();
+                        formData.append('file', file);
+
+                        const response = await fetch('/api/upload', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('图片上传失败');
+                        }
+
+                        const data = await response.json();
+                        
+                        if (!data.success) {
+                            throw new Error(data.message || '图片上传失败');
+                        }
+
+                        // 构建图片消息
+                        const imageMessage = {
+                            type: this.isGroupChat ? 'GROUP_CHAT' : 'CHAT',
+                            content: data.data.url,
+                            contentType: 1,  // 1表示图片
+                            senderId: this.currentUser.id,
+                            receiverId: this.selectedUser.id,
+                            createdAt: new Date().toISOString()
+                        };
+
+                        // 发送WebSocket消息，等待服务器响应
+                        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(JSON.stringify(imageMessage));
+                        } else {
+                            throw new Error('WebSocket连接未建立');
+                        }
+
+                    } catch (error) {
+                        console.error('图片上传失败:', error);
+                        alert('图片上传失败: ' + error.message);
+                    } finally {
+                        // 清空文件输入框
+                        event.target.value = '';
+                    }
+                },
+
+                // 添加图片预览方法
+                previewImage(url) {
+                    // 可以在这里添加图片预览功能，比如使用模态框
+                    window.open(url, '_blank');
+                },
+
+                // 修改按键处理方法
+                handleKeyPress(event) {
+                    // 防止重复发送
+                    if (event.key === 'Enter' && !event.shiftKey && !event.repeat) {
+                        event.preventDefault(); // 阻止默认行为
+                        this.sendMessage();
+                    }
+                },
+
+                // 修改发送消息方法
+                async sendMessage(message = null) {
+                    if (!message) {
+                        if (!this.messageInput.trim()) return;
+                        
+                        message = {
+                            type: this.isGroupChat ? 'GROUP_CHAT' : 'CHAT',
+                            content: this.messageInput.trim(),
+                            contentType: 0,
+                            senderId: this.currentUser.id,
+                            receiverId: this.selectedUser.id,
+                            createdAt: new Date().toISOString()
+                        };
+                    }
+
+                    try {
+                        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(JSON.stringify(message));
+                            // 清空输入框
+                            if (!message.contentType) {
+                                this.messageInput = '';
+                            }
+                        } else {
+                            throw new Error('WebSocket连接未建立');
+                        }
+                    } catch (error) {
+                        console.error('发送消息失败:', error);
+                        alert('消息发送失败，正在重新连接...');
+                        this.connectWebSocket();
+                    }
+                },
+
+                renderMessage(message) {
+                    if (!message || typeof message !== 'object') {
+                        console.warn('无效的消息:', message);
+                        return '';
+                    }
+                    
+                    // 获取发送者名称
+                    const senderName = this.getUserName(message.senderId);
+                    // 判断是否是自己发送的消息
+                    const isSelf = message.senderId === this.currentUser.id;
+                    
+                    // 构建消息内容
+                    let content = '';
+                    switch (message.contentType) {
+                        case 1: // 图片消息
+                            const imageUrl = this.getImageUrl(message.content);
+                            content = `<img src="${imageUrl}" 
+                                style="max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer;"
+                                onclick="app.previewImage('${imageUrl}')"
+                                onerror="this.onerror=null; this.src='/images/image-error.png';" />`;
+                            break;
+                        case 0: // 文本消息
+                        default:
+                            content = message.content ? message.content : '';
+                    }
+                    
+                    // 如果是群聊消息，添加发送者信息
+                    if (this.isGroupChat && !isSelf) {
+                        return `
+                            <div class="message-sender" style="font-size: 12px; color: #666; margin-bottom: 4px;">
+                                ${senderName}
+                            </div>
+                            <div class="message-content">
+                                ${content}
+                            </div>
+                            <div class="message-time" style="font-size: 11px; color: #999; margin-top: 4px;">
+                                ${this.formatTime(message.createdAt)}
+                            </div>
+                        `;
+                    }
+                    
+                    // 私聊消息或自己发送的消息
+                    return `
+                        <div class="message-content">
+                            ${content}
+                        </div>
+                        <div class="message-time" style="font-size: 11px; color: #999; margin-top: 4px;">
+                            ${this.formatTime(message.createdAt)}
+                        </div>
+                    `;
+                },
+
+                getImageUrl(url) {
+                    if (!url) return '/images/image-error.png';
+                    // 如果已经是完整URL，直接返回
+                    if (url.startsWith('http')) {
+                        return url;
+                    }
+                    // 如果是相对路径，确保以/开头
+                    const fullUrl = url.startsWith('/') ? url : '/' + url;
+                    // 添加时间戳防止缓存
+                    return `${fullUrl}?t=${new Date().getTime()}`;
+                },
+
+                handleImageError(event) {
+                    console.error('图片加载失败:', event.target.src);
+                    event.target.src = '/images/image-error.png'; // 设置一个默认的错误图片
+                },
+
+                // 保存消息到缓存
+                saveToChatCache(message) {
+                    const chatId = this.getChatId(message.senderId, message.receiverId);
+                    let messages = this.messageCache.get(chatId) || [];
+                    messages.push(message);
+                    this.messageCache.set(chatId, messages);
+                },
+
+                // 添加群聊消息缓存方法
+                saveToGroupChatCache(message) {
+                    const groupId = message.receiverId;
+                    let messages = this.groupMessageCache.get(groupId) || [];
+                    messages.push(message);
+                    this.groupMessageCache.set(groupId, messages);
+                },
+
+                // 生成对话ID
+                getChatId(userId1, userId2) {
+                    return [userId1, userId2].sort().join('-');
+                },
+
+                // 打开群聊管理对话框
+                async openManageGroup(group) {
+                    try {
+                        const response = await fetch(`/api/groups/${group.id}/members`);
+                        if (!response.ok) {
+                            throw new Error('获取群成员失败');
+                        }
+                        const result = await response.json();
+                        this.dialogs.manageGroup.data.members = result.data;
+                        this.dialogs.manageGroup.visible = true;
+                    } catch (error) {
+                        console.error('打开群聊管理失败:', error);
+                        alert('获取群成员失败');
+                    }
+                },
+
+                // 移除群成员
+                async removeGroupMember(groupId, memberId) {
+                    if (!confirm('确定要移除该成员吗？')) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/api/groups/${groupId}/members/${memberId}`, {
+                            method: 'DELETE'
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('移除群成员失败');
+                        }
+
+                        // 更新群成员列表
+                        this.dialogs.manageGroup.data.members = 
+                            this.dialogs.manageGroup.data.members.filter(m => m.id !== memberId);
+                        alert('移除成功');
+                    } catch (error) {
+                        console.error('移除群成员失败:', error);
+                        alert('移除群成员失败');
+                    }
+                },
+
+                // 退出群聊
+                async leaveGroup(groupId) {
+                    if (!confirm('确定要退出该群聊吗？')) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/api/groups/${groupId}/leave`, {
+                            method: 'POST'
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('退出群聊失败');
+                        }
+
+                        // 从群组列表中移除
+                        this.groups = this.groups.filter(g => g.id !== groupId);
+                        // 如果当前正在查看该群聊，则清空消息
+                        if (this.selectedUser && this.selectedUser.id === groupId) {
+                            this.selectedUser = null;
+                            this.messages = [];
+                        }
+                        alert('已退出群聊');
+                    } catch (error) {
+                        console.error('退出群聊失败:', error);
+                        alert('退出群聊失败');
+                    }
+                },
+
+                // 解散群聊（仅群主可用）
+                async dissolveGroup(groupId) {
+                    if (!confirm('确定要解散该群聊吗？此操作不可恢复！')) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/api/groups/${groupId}`, {
+                            method: 'DELETE'
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('解散群聊失败');
+                        }
+
+                        // 从群组列表中移除
+                        this.groups = this.groups.filter(g => g.id !== groupId);
+                        // 如果当前正在查看该群聊，则清空消息
+                        if (this.selectedUser && this.selectedUser.id === groupId) {
+                            this.selectedUser = null;
+                            this.messages = [];
+                        }
+                        alert('群聊已解散');
+                    } catch (error) {
+                        console.error('解散群聊失败:', error);
+                        alert('解散群聊失败');
+                    }
+                }
+            },
+            
+            beforeUnmount() {
+                if (this.ws) {
+                    this.ws.close();
+                }
+            },
+
+            created() {
+                // 检查本地存储中的用户信息
+                const savedUser = localStorage.getItem('currentUser');
+                if (savedUser) {
+                    try {
+                        this.currentUser = JSON.parse(savedUser);
+                        this.isLoggedIn = true;
+                        this.showAuth = false;
+                        
+                        // 初始化WebSocket连接
+                        this.connectWebSocket();
+                        
+                        // 加载初始数据
+                        Promise.all([
+                            this.loadUsers(),
+                            this.loadFriends(),
+                            this.loadGroups()
+                        ]).catch(error => {
+                            console.error('加载初始数据失败:', error);
+                            // 如果加载失败，可能是token过期，返回登录界面
+                            this.logout();
+                        });
+                    } catch (error) {
+                        console.error('恢复用户会话失败:', error);
+                        localStorage.removeItem('currentUser');
+                    }
+                }
+            }
+        });
+
+        // 挂载应用
+        app.mount('#app');
+    </script>
+</body>
+</html>

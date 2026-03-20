@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket 客户端</title>
+    <meta charset="utf-8">
+    <style>
+        #messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-top: 20px;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h2>WebSocket 客户端</h2>
+    <div>
+        <input type="text" id="messageInput" placeholder="输入消息">
+        <button onclick="sendMessage()">发送</button>
+        <button onclick="reconnect()">重新连接</button>
+    </div>
+    <div id="messages"></div>
+
+    <script>
+        // 全局变量定义
+        const SERVER_URL = 'ws://localhost:8080';  // WebSocket服务器地址
+        let ws;  // WebSocket连接实例
+        let reconnectAttempts = 0;  // 重连尝试次数
+        const MAX_RECONNECT_ATTEMPTS = 5;  // 最大重连次数
+
+        // 建立WebSocket连接
+        function connect() {
+            ws = new WebSocket(SERVER_URL);
+            setupWebSocket();
+        }
+
+        // 设置WebSocket事件处理
+        function setupWebSocket() {
+            // 连接成功事件
+            ws.onopen = function() {
+                appendMessage('已连接到服务器', 'success');
+                reconnectAttempts = 0;  // 重置重连计数
+            };
+
+            // 接收消息事件
+            ws.onmessage = function(event) {
+                appendMessage(`收到: ${event.data}`);
+            };
+
+            // 连接关闭事件
+            ws.onclose = function() {
+                appendMessage('连接已关闭', 'error');
+                attemptReconnect();  // 尝试重连
+            };
+
+            // 连接错误事件
+            ws.onerror = function(error) {
+                appendMessage('连接错误', 'error');
+                console.error('WebSocket 错误:', error);
+            };
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value;
+            
+            // 检查连接状态和消息内容
+            if (message && ws.readyState === WebSocket.OPEN) {
+                ws.send(message);
+                appendMessage(`发送: ${message}`);
+                input.value = '';  // 清空输入框
+            } else if (ws.readyState !== WebSocket.OPEN) {
+                appendMessage('连接已断开，无法发送消息', 'error');
+            }
+        }
+
+        // 在消息列表中添加新消息
+        function appendMessage(message, type = 'info') {
+            const messageElement = document.createElement('div');
+            messageElement.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+            messageElement.className = `message ${type}`;
+            
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.appendChild(messageElement);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;  // 滚动到底部
+        }
+
+        // 尝试重新连接
+        function attemptReconnect() {
+            if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                reconnectAttempts++;
+                // 使用指数退避算法计算重连延迟
+                const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
+                appendMessage(`尝试重新连接 (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})...`, 'info');
+                setTimeout(connect, timeout);
+            } else {
+                appendMessage('重连次数超过限制，请手动重新连接', 'error');
+            }
+        }
+
+        // 手动重新连接
+        function reconnect() {
+            if (ws) {
+                ws.close();
+            }
+            reconnectAttempts = 0;  // 重置重连计数
+            connect();
+        }
+
+        // 页面加载完成后初始连接
+        connect();
+    </script>
+</body>
+</html> 
